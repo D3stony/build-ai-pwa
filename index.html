@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <base href="/build-ai-pwa/">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#174e73">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="BUILD AI">
+  <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+  <link rel="icon" href="icon-192.png">
+  <link rel="manifest" href="manifest.json">
+  <title>BUILD AI — Помощник строителя</title>
+  <style>
+    body { margin: 0; background: #f8f9ff; color: #174e73; font: 16px system-ui, sans-serif; }
+    main { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; padding: 24px; }
+    img { margin: auto; border-radius: 24px; }
+    h1 { margin: 20px 0 8px; letter-spacing: 1.5px; }
+    p { margin: 0; line-height: 1.5; }
+    button { margin: 20px auto; font: inherit; color: inherit; padding: 10px 24px; }
+  </style>
+</head>
+<body>
+  <main>
+    <img src="icon-180.png" width="88" height="88" alt="">
+    <h1>BUILD AI</h1>
+    <p role="status">Запускаем приложение…</p>
+    <button hidden onclick="location.reload()">Повторить</button>
+  </main>
+  <script>
+    const statusLine = document.querySelector('p');
+    window.addEventListener('flutter-first-frame', () => document.querySelector('main').remove(), {once: true});
+
+    async function start() {
+      if (!navigator.serviceWorker.controller) {
+        statusLine.textContent = 'Загружаем файлы для работы без интернета…';
+        const registration = await navigator.serviceWorker.register('sw.js');
+        const worker = registration.installing || registration.waiting || registration.active;
+        await new Promise((resolve, reject) => {
+          function checkState() {
+            if (worker.state === 'activated') resolve();
+            if (worker.state === 'redundant') reject(new Error('Offline installation failed'));
+          }
+          worker.addEventListener('statechange', checkState);
+          checkState();
+        });
+        statusLine.textContent = 'Запускаем приложение…';
+      }
+      const script = document.createElement('script');
+      script.src = 'flutter_bootstrap.js';
+      script.onerror = showError;
+      document.body.append(script);
+    }
+
+    function showError() {
+      statusLine.textContent = 'Не удалось загрузить приложение. Проверьте подключение и откройте ссылку в Safari.';
+      document.querySelector('button').hidden = false;
+    }
+    start().catch(showError);
+  </script>
+</body>
+</html>
